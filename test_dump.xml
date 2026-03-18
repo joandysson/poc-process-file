@@ -1,0 +1,76 @@
+<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" version="0.11" xml:lang="en">
+  <siteinfo>
+    <sitename>Wikipedia</sitename>
+    <dbname>enwiki</dbname>
+    <base>https://en.wikipedia.org/wiki/Main_Page</base>
+    <generator>MediaWiki 1.46.0-wmf.17</generator>
+    <case>first-letter</case>
+    <namespaces>
+      <namespace key="0" case="first-letter" />
+    </namespaces>
+  </siteinfo>
+  <page>
+    <title>TestPage1</title>
+    <ns>0</ns>
+    <id>100</id>
+    <revision>
+      <id>900001</id>
+      <parentid>900000</parentid>
+      <timestamp>2024-01-15T10:30:00Z</timestamp>
+      <contributor>
+        <username>TestUser</username>
+        <id>12345</id>
+      </contributor>
+      <comment>Test edit</comment>
+      <origin>900001</origin>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="50" sha1="abc123" xml:space="preserve">This is a test page with some content.</text>
+      <sha1>abc123def456</sha1>
+    </revision>
+  </page>
+  <page>
+    <title>TestRedirect</title>
+    <ns>0</ns>
+    <id>101</id>
+    <redirect title="TestPage1" />
+    <revision>
+      <id>900002</id>
+      <timestamp>2024-02-20T15:00:00Z</timestamp>
+      <contributor>
+        <ip>192.168.1.1</ip>
+      </contributor>
+      <minor />
+      <comment>Creating redirect</comment>
+      <origin>900002</origin>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="25" sha1="xyz789" xml:space="preserve">#REDIRECT [[TestPage1]]</text>
+      <sha1>xyz789ghi012</sha1>
+    </revision>
+  </page>
+  <page>
+    <title>TestArticle</title>
+    <ns>0</ns>
+    <id>102</id>
+    <revision>
+      <id>900003</id>
+      <parentid>900002</parentid>
+      <timestamp>2024-03-10T08:45:30Z</timestamp>
+      <contributor>
+        <username>AnotherUser</username>
+        <id>67890</id>
+      </contributor>
+      <comment>Full article</comment>
+      <origin>900003</origin>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="120" sha1="full123" xml:space="preserve">{{Short description|A test article}}
+This is a longer article with '''bold text''' and [[links]].
+
+== Section ==
+Some content here.</text>
+      <sha1>full123hash456</sha1>
+    </revision>
+  </page>
+</mediawiki>

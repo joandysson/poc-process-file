@@ -1,0 +1,288 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: wiki-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: wikidb
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    command: >
+      --innodb-buffer-pool-size=512M
+      --innodb-log-file-size=256M
+      --innodb-flush-log-at-trx-commit=2
+      --innodb-flush-method=O_DIRECT
+      --max-allowed-packet=256M
+      --bulk-insert-buffer-size=64M
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # ========================
+  # VALIDATORS (no MySQL)
+  # ========================
+  python-validator:
+    build:
+      context: ./python
+      dockerfile: Dockerfile
+    container_name: wiki-python-validator
+    command: ["python", "validate.py"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    environment:
+      VALIDATOR_BUFFER_MB: ${VALIDATOR_BUFFER_MB:-4}
+      VALIDATOR_PREFETCH: ${VALIDATOR_PREFETCH:-0}
+      VALIDATOR_BENCHMARK_MODE: ${VALIDATOR_BENCHMARK_MODE:-0}
+    mem_limit: 1g
+    cpus: 2
+    profiles: ["validate"]
+
+  node-validator:
+    build:
+      context: ./node
+      dockerfile: Dockerfile
+    container_name: wiki-node-validator
+    command: ["node", "validate.js"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    environment:
+      VALIDATOR_BUFFER_MB: ${VALIDATOR_BUFFER_MB:-4}
+      VALIDATOR_PREFETCH: ${VALIDATOR_PREFETCH:-0}
+      VALIDATOR_BENCHMARK_MODE: ${VALIDATOR_BENCHMARK_MODE:-0}
+    mem_limit: 1g
+    cpus: 2
+    profiles: ["validate"]
+
+  golang-validator:
+    build:
+      context: ./golang
+      dockerfile: Dockerfile
+    container_name: wiki-golang-validator
+    command: ["/app/validate"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    environment:
+      VALIDATOR_BUFFER_MB: ${VALIDATOR_BUFFER_MB:-4}
+      VALIDATOR_PREFETCH: ${VALIDATOR_PREFETCH:-0}
+      VALIDATOR_BENCHMARK_MODE: ${VALIDATOR_BENCHMARK_MODE:-0}
+    mem_limit: 1g
+    cpus: 2
+    profiles: ["validate"]
+
+  golang-pagecount:
+    build:
+      context: ./golang
+      dockerfile: Dockerfile
+    container_name: wiki-golang-pagecount
+    command: ["/app/pagecount"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    environment:
+      VALIDATOR_BUFFER_MB: ${VALIDATOR_BUFFER_MB:-16}
+    mem_limit: 1g
+    cpus: 2
+    profiles: ["validate"]
+
+  php-validator:
+    build:
+      context: ./php
+      dockerfile: Dockerfile
+    container_name: wiki-php-validator
+    command: ["php", "validate.php"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    environment:
+      PHP_BENCHMARK_MODE: ${PHP_BENCHMARK_MODE:-0}
+      VALIDATOR_BENCHMARK_MODE: ${VALIDATOR_BENCHMARK_MODE:-0}
+    mem_limit: 1g
+    cpus: 2
+    profiles: ["validate"]
+
+  php-swoole-validator:
+    build:
+      context: ./php-swoole
+      dockerfile: Dockerfile
+    container_name: wiki-php-swoole-validator
+    command: ["php", "validate.php"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    environment:
+      PHP_BENCHMARK_MODE: ${PHP_BENCHMARK_MODE:-0}
+      VALIDATOR_BENCHMARK_MODE: ${VALIDATOR_BENCHMARK_MODE:-0}
+    mem_limit: 1g
+    cpus: 2
+    profiles: ["validate"]
+
+  php-hyperf-validator:
+    build:
+      context: ./php-hyperf
+      dockerfile: Dockerfile
+    container_name: wiki-php-hyperf-validator
+    command: ["php", "validate.php"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    environment:
+      PHP_BENCHMARK_MODE: ${PHP_BENCHMARK_MODE:-0}
+      VALIDATOR_BENCHMARK_MODE: ${VALIDATOR_BENCHMARK_MODE:-0}
+    mem_limit: 1g
+    cpus: 2
+    profiles: ["validate"]
+
+  java-validator:
+    build:
+      context: ./java
+      dockerfile: Dockerfile
+    container_name: wiki-java-validator
+    command: ["java", "-cp", "/app:/app/lib/*", "Validate"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    environment:
+      VALIDATOR_BUFFER_MB: ${VALIDATOR_BUFFER_MB:-4}
+      VALIDATOR_PREFETCH: ${VALIDATOR_PREFETCH:-0}
+      VALIDATOR_BENCHMARK_MODE: ${VALIDATOR_BENCHMARK_MODE:-0}
+    mem_limit: 1g
+    cpus: 2
+    profiles: ["validate"]
+
+  java-hybrid-validator:
+    build:
+      context: ./java
+      dockerfile: Dockerfile
+    container_name: wiki-java-hybrid-validator
+    command: ["java", "-cp", "/app:/app/lib/*", "ValidateHybrid"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    environment:
+      VALIDATOR_BUFFER_MB: ${VALIDATOR_BUFFER_MB:-4}
+      VALIDATOR_PREFETCH: ${VALIDATOR_PREFETCH:-0}
+      VALIDATOR_BENCHMARK_MODE: ${VALIDATOR_BENCHMARK_MODE:-0}
+    mem_limit: 1g
+    cpus: 2
+    profiles: ["validate"]
+
+  java-scanner-validator:
+    build:
+      context: ./java
+      dockerfile: Dockerfile
+    container_name: wiki-java-scanner-validator
+    command: ["java", "-cp", "/app:/app/lib/*", "ValidateScanner"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    environment:
+      VALIDATOR_BUFFER_MB: ${VALIDATOR_BUFFER_MB:-16}
+      VALIDATOR_PREFETCH: ${VALIDATOR_PREFETCH:-1}
+      VALIDATOR_BENCHMARK_MODE: ${VALIDATOR_BENCHMARK_MODE:-0}
+    mem_limit: 1g
+    cpus: 2
+    profiles: ["validate"]
+
+  # ========================
+  # IMPORTERS (with MySQL)
+  # ========================
+  python-importer:
+    build:
+      context: ./python
+      dockerfile: Dockerfile
+    container_name: wiki-python-importer
+    command: ["python", "import.py"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    mem_limit: 1g
+    cpus: 2
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASS: root
+      DB_NAME: wikidb
+    profiles: ["import"]
+
+  node-importer:
+    build:
+      context: ./node
+      dockerfile: Dockerfile
+    container_name: wiki-node-importer
+    command: ["node", "import.js"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    mem_limit: 1g
+    cpus: 2
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASS: root
+      DB_NAME: wikidb
+    profiles: ["import"]
+
+  golang-importer:
+    build:
+      context: ./golang
+      dockerfile: Dockerfile
+    container_name: wiki-golang-importer
+    command: ["/app/importer"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    mem_limit: 1g
+    cpus: 2
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASS: root
+      DB_NAME: wikidb
+    profiles: ["import"]
+
+  php-importer:
+    build:
+      context: ./php
+      dockerfile: Dockerfile
+    container_name: wiki-php-importer
+    command: ["php", "import.php"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    mem_limit: 1g
+    cpus: 2
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASS: root
+      DB_NAME: wikidb
+    profiles: ["import"]
+
+  java-importer:
+    build:
+      context: ./java
+      dockerfile: Dockerfile
+    container_name: wiki-java-importer
+    command: ["java", "-cp", "/app:/app/lib/*", "Import"]
+    volumes:
+      - ./${DUMP_FILE:-enwiki-latest-pages-meta-current.xml}:/data/dump.xml:ro
+    mem_limit: 1g
+    cpus: 2
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASS: root
+      DB_NAME: wikidb
+    profiles: ["import"]
+
+volumes:
+  mysql_data:

@@ -1,0 +1,9 @@
+{
+  "name": "wiki-importer",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "node-expat": "^2.4.1",
+    "mysql2": "^3.11.0"
+  }
+}

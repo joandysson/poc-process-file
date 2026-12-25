@@ -1,11 +1,11 @@
-FROM golang:1.22-alpine AS builder
+FROM golang:1.26.12-alpine AS builder
 
 WORKDIR /build
 
-COPY go.mod ./
+COPY go.mod go.sum ./
 COPY cmd/ ./cmd/
 
-RUN go mod tidy
+RUN go mod download
 RUN CGO_ENABLED=0 go build -o /validate ./cmd/validate/
 RUN CGO_ENABLED=0 go build -o /importer ./cmd/importer/
 RUN CGO_ENABLED=0 go build -o /pagecount ./cmd/pagecount/
